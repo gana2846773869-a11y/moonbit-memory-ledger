@@ -40,3 +40,14 @@ ledger.export_markdown()       // 当前认识 + 原话出处 + 已取代旧认�
 ## 许可证
 
 MIT
+
+## 功能一览
+
+- 原话录入与去重（`add_source`），敏感等级四档，restricted 需授权范围
+- 认识建立与纠正取代（`add_claim`），旧版保留，`claim_history` 追溯取代链
+- 证据关系簿（`EvidenceBook`）：支持 / 反驳 / 纠正 / 上下文
+- 搜索：认识、原话、按维度、按发言者、按日期区间；无出处认识复核
+- 录入校验：疑似凭据拦截，不进账本
+- 导出：Markdown（给人看）与 JSON（持久化/跨语言）
+
+设计说明见 `docs/design.md`，使用示例见 `examples/demo.md`。
