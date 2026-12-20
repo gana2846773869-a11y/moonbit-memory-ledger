@@ -1,0 +1,52 @@
+///|
+/// 追溯一条认识的取代链：从当前版本一路回到最初版本（新到旧）。
+pub fn Ledger::claim_history(self : Ledger, claim_id : Int) -> Array[Claim] {
+  let chain : Array[Claim] = []
+  let mut current = claim_id
+  while current != 0 {
+    let mut found : Claim? = None
+    for c in self.claims {
+      if c.id == current {
+        found = Some(c)
+      }
+    }
+    match found {
+      Some(c) => {
+        chain.push(c)
+        current = c.supersedes
+      }
+      None => current = 0
+    }
+  }
+  chain
+}
+
+///|
+/// 按维度列出当前有效的认识。
+pub fn Ledger::active_by_dimension(
+  self : Ledger,
+  dimension : String,
+) -> Array[Claim] {
+  let hits : Array[Claim] = []
+  for c in self.claims {
+    if c.status == "active" && c.dimension == dimension {
+      hits.push(c)
+    }
+  }
+  hits
+}
+
+///|
+/// 某条认识的原话出处，找不到返回 None。
+pub fn Ledger::claim_source(self : Ledger, claim_id : Int) -> Source? {
+  for c in self.claims {
+    if c.id == claim_id {
+      for s in self.sources {
+        if s.id == c.source_id {
+          return Some(s)
+        }
+      }
+    }
+  }
+  None
+}
