@@ -1,0 +1,42 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "username/moonbit-memory-ledger"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Claim {
+  id : Int32
+  dimension : String
+  statement : String
+  status : String
+  source_id : Int32
+  supersedes : Int32
+}
+
+pub struct Ledger {
+  mut next_source_id : Int32
+  mut next_claim_id : Int32
+  sources : Array[Source]
+  claims : Array[Claim]
+}
+pub fn Ledger::add_claim(Self, String, String, Int32, Int32) -> Int32
+pub fn Ledger::add_source(Self, String, String, String, String) -> Int32
+pub fn Ledger::export_markdown(Self) -> String
+pub fn Ledger::new() -> Self
+pub fn Ledger::search_claims(Self, String) -> Array[Claim]
+pub fn Ledger::search_sources(Self, String) -> Array[Source]
+pub fn Ledger::stats(Self) -> (Int32, Int32, Int32)
+
+pub struct Source {
+  id : Int32
+  speaker : String
+  text : String
+  recorded_at : String
+  sensitivity : String
+}
+
+// Type aliases
+
+// Traits
