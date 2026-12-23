@@ -34,7 +34,13 @@ pub fn Ledger::new() -> Ledger {
 }
 
 ///|
-/// 录入原话。相同发言者+相同文本视为重复，返回已有 id，不重复写入。
+/// 录入原话。每一次发言都是独立事件，独立留痕：
+/// 相同发言者说出相同文本、但时间不同，是两次发言，各自分配新 id，
+/// 各自保留自己的 recorded_at，不合并、不沿用首次时间。
+/// 这样偏好从 A 改为 B、再改回 A 时，第三次发言有自己的时间戳，
+/// 能追溯「何时改回」。
+/// 仅当发言者、文本、时间三者完全相同（同一事件被重复导入）时，
+/// 才视为重复导入，返回已有 id，保证导入幂等。
 pub fn Ledger::add_source(
   self : Ledger,
   speaker : String,
@@ -43,7 +49,7 @@ pub fn Ledger::add_source(
   sensitivity : String,
 ) -> Int {
   for s in self.sources {
-    if s.speaker == speaker && s.text == text {
+    if s.speaker == speaker && s.text == text && s.recorded_at == recorded_at {
       return s.id
     }
   }
