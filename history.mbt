@@ -1,6 +1,6 @@
 ///|
 /// 追溯一条认识的取代链：从当前版本一路回到最初版本（新到旧）。
-pub fn Ledger::claim_history(self : Ledger, claim_id : Int) -> Array[Claim] {
+pub fn Ledger::claim_history(self : Ledger, claim_id : Int32) -> Array[Claim] {
   let chain : Array[Claim] = []
   let mut current = claim_id
   while current != 0 {
@@ -38,7 +38,7 @@ pub fn Ledger::active_by_dimension(
 
 ///|
 /// 某条认识的原话出处，找不到返回 None。
-pub fn Ledger::claim_source(self : Ledger, claim_id : Int) -> Source? {
+pub fn Ledger::claim_source(self : Ledger, claim_id : Int32) -> Source? {
   for c in self.claims {
     if c.id == claim_id {
       for s in self.sources {

@@ -26,10 +26,17 @@ pub fn Ledger::export_json(self : Ledger) -> String {
       buf.write_string(",")
     }
     buf.write_string(
-      "{\"id\":" + s.id.to_string() + ",\"speaker\":\"" +
-      escape_json(s.speaker) + "\",\"text\":\"" + escape_json(s.text) +
-      "\",\"recorded_at\":\"" + escape_json(s.recorded_at) +
-      "\",\"sensitivity\":\"" + escape_json(s.sensitivity) + "\"}",
+      "{\"id\":" +
+      s.id.to_string() +
+      ",\"speaker\":\"" +
+      escape_json(s.speaker) +
+      "\",\"text\":\"" +
+      escape_json(s.text) +
+      "\",\"recorded_at\":\"" +
+      escape_json(s.recorded_at) +
+      "\",\"sensitivity\":\"" +
+      escape_json(s.sensitivity) +
+      "\"}",
     )
   }
   buf.write_string("],\"claims\":[")
@@ -39,11 +46,19 @@ pub fn Ledger::export_json(self : Ledger) -> String {
       buf.write_string(",")
     }
     buf.write_string(
-      "{\"id\":" + c.id.to_string() + ",\"dimension\":\"" +
-      escape_json(c.dimension) + "\",\"statement\":\"" +
-      escape_json(c.statement) + "\",\"status\":\"" + escape_json(c.status) +
-      "\",\"source_id\":" + c.source_id.to_string() + ",\"supersedes\":" +
-      c.supersedes.to_string() + "}",
+      "{\"id\":" +
+      c.id.to_string() +
+      ",\"dimension\":\"" +
+      escape_json(c.dimension) +
+      "\",\"statement\":\"" +
+      escape_json(c.statement) +
+      "\",\"status\":\"" +
+      escape_json(c.status) +
+      "\",\"source_id\":" +
+      c.source_id.to_string() +
+      ",\"supersedes\":" +
+      c.supersedes.to_string() +
+      "}",
     )
   }
   buf.write_string("]}")

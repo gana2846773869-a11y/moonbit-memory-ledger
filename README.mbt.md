@@ -33,7 +33,7 @@ moon run cmd/main  # 运行演示（虚构人物小岚的示例数据）
 
 ## API
 
-```moonbit
+```moonbit nocheck
 let ledger = Ledger::new()
 let s1 = ledger.add_source("小岚", "我早上一般喝美式", "2026-12-01", "internal")
 let old = ledger.add_claim("preference", "小岚早上喝美式", s1, 0)

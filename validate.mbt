@@ -1,7 +1,9 @@
 ///|
 /// 敏感等级是否合法：public / internal / private / restricted。
 pub fn is_valid_sensitivity(level : String) -> Bool {
-  level == "public" || level == "internal" || level == "private" ||
+  level == "public" ||
+  level == "internal" ||
+  level == "private" ||
   level == "restricted"
 }
 
@@ -9,9 +11,12 @@ pub fn is_valid_sensitivity(level : String) -> Bool {
 /// 疑似凭据的原话不入账：含密码、令牌等关键词时拦截，提醒改存保险库。
 pub fn looks_like_credential(text : String) -> Bool {
   let lower = text.to_lower()
-  lower.contains("password") || lower.contains("api_key") ||
-  lower.contains("api-key") || lower.contains("secret") ||
-  text.contains("密码是") || text.contains("验证码是")
+  lower.contains("password") ||
+  lower.contains("api_key") ||
+  lower.contains("api-key") ||
+  lower.contains("secret") ||
+  text.contains("密码是") ||
+  text.contains("验证码是")
 }
 
 ///|

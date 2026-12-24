@@ -1,6 +1,6 @@
 ///|
 test "JSON 导出再导入：原话、取代关系与编号都恢复" {
-  let ledger = Ledger::new()
+  let ledger = @moonbit-memory-ledger.Ledger::new()
   let s1 = ledger.add_source(
     "小岚", "我早上一般喝美式", "2026-12-01", "internal",
   )
@@ -9,7 +9,7 @@ test "JSON 导出再导入：原话、取代关系与编号都恢复" {
     "小岚", "他说\"改喝拿铁\"\n美式太苦", "2026-12-10", "internal",
   )
   let now = ledger.add_claim("preference", "小岚最近改喝拿铁", s2, old)
-  match Ledger::from_json(ledger.export_json()) {
+  match @moonbit-memory-ledger.Ledger::from_json(ledger.export_json()) {
     Some(restored) => {
       let (sources, active, superseded) = restored.stats()
       assert_eq(sources, 2)
@@ -33,11 +33,16 @@ test "JSON 导出再导入：原话、取代关系与编号都恢复" {
 
 ///|
 test "JSON 导入拒绝坏格式，不静默丢数据" {
-  assert_true(Ledger::from_json("").is_none())
-  assert_true(Ledger::from_json("not json").is_none())
-  assert_true(Ledger::from_json("{\"sources\":[}").is_none())
-  assert_true(Ledger::from_json("{\"unknown\":[]}").is_none())
-  match Ledger::from_json("{\"sources\":[],\"claims\":[]}") {
+  assert_true(@moonbit-memory-ledger.Ledger::from_json("") is None)
+  assert_true(@moonbit-memory-ledger.Ledger::from_json("not json") is None)
+  assert_true(
+    @moonbit-memory-ledger.Ledger::from_json("{\"sources\":[}") is None,
+  )
+  assert_true(
+    @moonbit-memory-ledger.Ledger::from_json("{\"unknown\":[]}") is None,
+  )
+  match
+    @moonbit-memory-ledger.Ledger::from_json("{\"sources\":[],\"claims\":[]}") {
     Some(empty) => {
       let (sources, active, superseded) = empty.stats()
       assert_eq(sources + active + superseded, 0)

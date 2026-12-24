@@ -1,9 +1,11 @@
 ///|
 test "取代链追溯与按维度查询" {
-  let ledger = Ledger::new()
+  let ledger = @moonbit-memory-ledger.Ledger::new()
   let s1 = ledger.add_source("小岚", "我住城东", "2026-11-01", "internal")
   let c1 = ledger.add_claim("identity", "小岚住城东", s1, 0)
-  let s2 = ledger.add_source("小岚", "搬到城西了", "2026-12-01", "internal")
+  let s2 = ledger.add_source(
+    "小岚", "搬到城西了", "2026-12-01", "internal",
+  )
   let c2 = ledger.add_claim("identity", "小岚住城西", s2, c1)
   let chain = ledger.claim_history(c2)
   assert_eq(chain.length(), 2)
@@ -18,7 +20,7 @@ test "取代链追溯与按维度查询" {
 
 ///|
 test "证据关系：支持/反驳与非法关系拒绝" {
-  let book = EvidenceBook::new()
+  let book = @moonbit-memory-ledger.EvidenceBook::new()
   assert_true(book.link(1, 10, "supports"))
   assert_true(book.link(1, 11, "contradicts"))
   assert_true(!book.link(1, 12, "likes"))
@@ -29,7 +31,7 @@ test "证据关系：支持/反驳与非法关系拒绝" {
 
 ///|
 test "JSON 导出含转义" {
-  let ledger = Ledger::new()
+  let ledger = @moonbit-memory-ledger.Ledger::new()
   let s = ledger.add_source("小岚", "他说\"好\"", "2026-12-01", "public")
   let _c = ledger.add_claim("event", "小岚答应了", s, 0)
   let json = ledger.export_json()
@@ -39,16 +41,28 @@ test "JSON 导出含转义" {
 
 ///|
 test "录入校验：凭据拦截与 restricted 需授权" {
-  assert_true(validate_source("周末去爬山", "private", ""))
-  assert_true(!validate_source("我的密码是 abc123", "private", ""))
-  assert_true(!validate_source("家庭住址", "restricted", ""))
-  assert_true(validate_source("家庭住址", "restricted", "仅本地备份"))
-  assert_true(!validate_source("", "public", ""))
+  assert_true(
+    @moonbit-memory-ledger.validate_source("周末去爬山", "private", ""),
+  )
+  assert_true(
+    !@moonbit-memory-ledger.validate_source(
+      "我的密码是 abc123", "private", "",
+    ),
+  )
+  assert_true(
+    !@moonbit-memory-ledger.validate_source("家庭住址", "restricted", ""),
+  )
+  assert_true(
+    @moonbit-memory-ledger.validate_source(
+      "家庭住址", "restricted", "仅本地备份",
+    ),
+  )
+  assert_true(!@moonbit-memory-ledger.validate_source("", "public", ""))
 }
 
 ///|
 test "按发言者与日期区间查询、无出处认识" {
-  let ledger = Ledger::new()
+  let ledger = @moonbit-memory-ledger.Ledger::new()
   let _a = ledger.add_source("小岚", "一月的话", "2026-01-05", "public")
   let _b = ledger.add_source("阿青", "二月的话", "2026-02-05", "public")
   assert_eq(ledger.sources_by_speaker("小岚").length(), 1)

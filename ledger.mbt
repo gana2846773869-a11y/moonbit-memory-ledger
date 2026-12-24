@@ -1,7 +1,7 @@
 ///|
 /// 一条原话记录：谁在什么时候说了什么。
 pub struct Source {
-  id : Int
+  id : Int32
   speaker : String
   text : String
   recorded_at : String
@@ -11,26 +11,26 @@ pub struct Source {
 ///|
 /// 一条当前认识，可被新认识取代（旧版保留，不删除）。
 pub struct Claim {
-  id : Int
+  id : Int32
   dimension : String
   statement : String
   status : String // active / superseded
-  source_id : Int
-  supersedes : Int // 被取代的旧认识 id，0 表示无
+  source_id : Int32
+  supersedes : Int32 // 被取代的旧认识 id，0 表示无
 }
 
 ///|
 /// 原话证据账本。
 pub struct Ledger {
-  mut next_source_id : Int
-  mut next_claim_id : Int
+  mut next_source_id : Int32
+  mut next_claim_id : Int32
   sources : Array[Source]
   claims : Array[Claim]
 }
 
 ///|
 pub fn Ledger::new() -> Ledger {
-  { next_source_id: 1, next_claim_id: 1, sources: [], claims: [] }
+  { next_source_id: 1, next_claim_id: 1, sources: [], claims: [], }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn Ledger::add_source(
   text : String,
   recorded_at : String,
   sensitivity : String,
-) -> Int {
+) -> Int32 {
   for s in self.sources {
     if s.speaker == speaker && s.text == text && s.recorded_at == recorded_at {
       return s.id
@@ -55,7 +55,7 @@ pub fn Ledger::add_source(
   }
   let id = self.next_source_id
   self.next_source_id += 1
-  self.sources.push({ id, speaker, text, recorded_at, sensitivity })
+  self.sources.push({ id, speaker, text, recorded_at, sensitivity, })
   id
 }
 
@@ -65,14 +65,14 @@ pub fn Ledger::add_claim(
   self : Ledger,
   dimension : String,
   statement : String,
-  source_id : Int,
-  supersedes : Int,
-) -> Int {
+  source_id : Int32,
+  supersedes : Int32,
+) -> Int32 {
   if supersedes != 0 {
     for i = 0; i < self.claims.length(); i = i + 1 {
       let c = self.claims[i]
       if c.id == supersedes && c.status == "active" {
-        self.claims[i] = { ..c, status: "superseded" }
+        self.claims[i] = { ..c, status: "superseded", }
       }
     }
   }
@@ -103,10 +103,7 @@ pub fn Ledger::search_claims(self : Ledger, keyword : String) -> Array[Claim] {
 
 ///|
 /// 按关键词搜索原话。
-pub fn Ledger::search_sources(
-  self : Ledger,
-  keyword : String,
-) -> Array[Source] {
+pub fn Ledger::search_sources(self : Ledger, keyword : String) -> Array[Source] {
   let hits : Array[Source] = []
   for s in self.sources {
     if s.text.contains(keyword) {
@@ -118,7 +115,7 @@ pub fn Ledger::search_sources(
 
 ///|
 /// 统计：(原话数, 当前认识数, 已取代认识数)
-pub fn Ledger::stats(self : Ledger) -> (Int, Int, Int) {
+pub fn Ledger::stats(self : Ledger) -> (Int32, Int32, Int32) {
   let mut active = 0
   let mut superseded = 0
   for c in self.claims {
@@ -142,7 +139,11 @@ pub fn Ledger::export_markdown(self : Ledger) -> String {
       for s in self.sources {
         if s.id == c.source_id {
           buf.write_string(
-            "  - 原话（" + s.speaker + "，" + s.recorded_at + "）：「" +
+            "  - 原话（" +
+            s.speaker +
+            "，" +
+            s.recorded_at +
+            "）：「" +
             s.text +
             "」\n",
           )
