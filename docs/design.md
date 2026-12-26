@@ -17,8 +17,8 @@
 ## 安全边界
 
 - 敏感等级四档：public / internal / private / restricted。
-- restricted 必须写明授权范围才允许录入。
-- 疑似凭据（密码、令牌、验证码）的文本在录入校验阶段拦截，不进账本。
+- 库调用方须在录入前调用 validate_source；restricted 需提供授权范围。文件 CLI 不处理 restricted。
+- CLI 新录入时做疑似凭据关键词检查。低层写入接口与 JSON 恢复不代替内容审查。
 
 ## 导出
 

@@ -8,7 +8,7 @@ AI 助理记性差、记错了还理直气壮，根源常是只存结论、不�
 - **认识（Claim）**：从原话得出的当前结论，带维度分类（偏好/边界/关系/决定等）
 - **取代关系（supersedes）**：新认识取代旧认识时，旧版标记为 `superseded` 保留，不删除
 
-搜索时只返回当前认识，被纠正的旧说法不会再被当成事实捡回来；导出 Markdown 时每条认识都附原话出处。
+搜索认识时只返回当前版本，被纠正的旧说法不会再被当成事实捡回来；导出 Markdown 时每条认识都附原话出处。
 
 ## 重复原话的独立留痕
 
@@ -26,9 +26,70 @@ AI 助理记性差、记错了还理直气壮，根源常是只存结论、不�
 
 ## 快速开始
 
+在仓库根目录运行。核心库只使用 MoonBit 标准库，支持 Wasm、Wasm GC、JS 和 Native。
+用近期稳定版 MoonBit（本地验证：moon 0.1.20261218）；文件 CLI 还需要 Node.js 24，无需 npm install。
+
 ```bash
-moon test          # 运行测试（10 个）
-moon run cmd/main  # 运行演示（虚构人物小岚的示例数据）
+moon run cmd/main                      # 内存演示，不读写文件
+moon run cmd/main --target js -- --help # 文件 CLI 参数
+```
+
+### 从首次录入到恢复备份
+
+以下是可直接执行的 Bash / zsh 示例。小岚和所有发言均为虚构，文件仅写入新建的临时目录。
+
+```bash
+ledger() { moon run cmd/main --target js -- "$@"; }
+d=$(mktemp -d)
+db="$d/book.json"
+ledger add "$db" 小岚 2026-12-01 我早上一般喝美式 饮品 早上喝美式
+ledger add "$db" 小岚 2026-12-10 最近改喝拿铁了 饮品 早上喝拿铁 1
+ledger add "$db" 小岚 2026-12-20 我早上一般喝美式 饮品 早上喝美式 2
+ledger search "$db" 拿铁
+ledger search "$db" 美式
+ledger history "$db" 3
+ledger export "$db" md "$d/report.md"
+ledger export "$db" json "$d/backup.json"
+ledger import "$d/restored.json" "$d/backup.json"
+ledger import "$d/restored.json" "$d/backup.json"
+cmp "$db" "$d/restored.json"
+ledger history "$d/restored.json" 3
+```
+
+预期：拿铁命中 0 条；美式只命中 #3，出处是 12 月 20 日。两次 history 都按
+**#3 → #2 → #1** 展示各自的原话和日期。第二次导入提示「快照相同，无需写入」，cmp 无输出。
+
+| 命令（省略 ledger） | 行为 |
+| --- | --- |
+| `add 文件 发言者 时间 原话 维度 认识 [旧认识ID]` | 文件不存在时创建。末尾数字是要纠正的当前认识编号，不是原话编号；省略则新增。完整重放同一录入不增号。 |
+| `search 文件 关键词` | 只在当前认识中匹配子串，带原话出处。 |
+| `history 文件 认识ID` | 从指定版本向前追溯，包含该版本。 |
+| `export 文件 json 输出路径` | 写入可恢复的 UTF-8 快照；把 json 改成 md 得到阅读报告。两者都不覆盖已有文件。 |
+| `import 目标文件 快照路径` | 整份恢复，不做合并。按解析后重新导出的内容比较，数组顺序有意义。拒绝覆盖不同账本。 |
+
+参数含空格时加引号。时间是事件标识的一部分，按原字符串比较，建议统一使用 ISO 8601。
+错误写入 stderr 并返回非零状态。文件操作使用 Node.js 内置模块，通过 MoonBit JS FFI 隔离；
+请保留 `--target js --`。仅支持本地普通文件、单写者，目录须已存在且支持硬链接和同目录重命名。
+
+### 快照与安全边界
+
+- JSON 仅含 sources、claims；独立的 EvidenceBook 不在快照内。Markdown 不能导入。
+- 通过 moonbitlang/core/json 和派生的 ToJson、FromJson 处理转义和类型。
+  缺字段、未知或重复键、重复事件、悬空引用、分叉、循环和状态矛盾均拒绝。
+  旧版中含无出处认识的快照须先修复，不能直接恢复。
+- CLI 新录入标为 internal，拦截空白和疑似凭据；不处理含 restricted 的快照。
+  导入是结构校验，不是内容脱敏。命令行、历史、文件及报告可能暴露明文，请只用虚构数据试跑。
+- 库的 add_source、add_claim 是低层接口，不自动实施授权或引用校验；调用方须先调用
+  validate_source 并检查引用。敏感等级只是标签，不是访问控制。
+
+### 本地验收
+
+```bash
+moon fmt --check
+moon check --target all --deny-warn
+moon test --target all
+moon test --target all --release
+sh scripts/cli-test.sh
 ```
 
 ## API
@@ -48,12 +109,8 @@ ledger.export_markdown()       // 当前认识 + 原话出处 + 已取代旧认�
 
 - 原话与认识分离：结论必须能回溯到原话
 - 取代不删除：纠正历史本身也是记忆的一部分
-- 敏感分级：public / internal / private / restricted，restricted 内容不进推理层
+- 敏感分级：public / internal / private / restricted，调用方负责按授权过滤
 - 示例数据全部虚构，不含任何真实个人信息
-
-## 许可证
-
-MIT
 
 ## 功能一览
 
@@ -61,8 +118,12 @@ MIT
 - 认识建立与纠正取代（`add_claim`），旧版保留，`claim_history` 追溯取代链
 - 证据关系簿（`EvidenceBook`）：支持 / 反驳 / 纠正 / 上下文
 - 搜索：认识、原话、按维度、按发言者、按日期区间；无出处认识复核
-- 录入校验：疑似凭据拦截，不进账本
+- 录入校验：提供疑似凭据的关键词检测
 - 导出：Markdown（给人看）与 JSON（持久化/跨语言）
 - 导入：`Ledger::from_json` 把 JSON 读回来，id 与取代关系原样恢复，坏格式返回 None 不静默丢数据
 
 设计说明见 `docs/design.md`，使用示例见 `examples/demo.md`。
+
+## 许可证
+
+[MIT](LICENSE)；核心库无第三方包依赖。
