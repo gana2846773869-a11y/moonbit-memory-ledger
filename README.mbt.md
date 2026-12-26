@@ -140,3 +140,5 @@ ledger.export_markdown()       // 当前认识 + 原话出处 + 已取代旧认�
 ## 许可证
 
 [MIT](LICENSE)；核心库无第三方包依赖。
+
+[贡献指南](CONTRIBUTING.md) · [变更记录](CHANGELOG.md) · [发布预检](docs/package.md)
