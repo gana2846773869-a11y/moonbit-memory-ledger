@@ -1,0 +1,5 @@
+import {
+  "gana2846773869-a11y/moonbit-memory-ledger" @ledger,
+}
+
+pkgtype(kind: "executable")

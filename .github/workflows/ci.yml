@@ -24,3 +24,5 @@ jobs:
           moon check --target all --deny-warn
           sh scripts/cli-test.sh
           sh scripts/check-demo.sh
+      - name: Test packaged sources and native example
+        run: sh scripts/check-package.sh

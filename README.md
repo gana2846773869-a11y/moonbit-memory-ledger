@@ -96,7 +96,16 @@ sh scripts/cli-test.sh
 sh scripts/check-demo.sh
 ```
 
-## API
+## MoonBit 原生库调用
+
+```bash
+moon run examples/native --target native
+```
+
+[独立调用方](examples/native/main.mbt) 使用公开库 API 恢复虚构船只的靠港记录及纠正证据。
+无需 Node.js；参见 [导入方式、预期输出与打包预检](docs/package.md)。
+
+## API（根包内）
 
 ```moonbit
 let ledger = Ledger::new()
