@@ -2,13 +2,14 @@
 
 原话证据账本：为 AI 助理的长期记忆保存**可追溯的原话**、**认识版本**与**纠正关系**。
 
-**[三分钟评委演示：从纠正偏好到恢复证据](docs/judge-demo.md)** · 可复制命令，附完整预期输出。
+**[三分钟评委演示](docs/judge-demo.md)** · [验收说明与实现索引](docs/acceptance.md) · [Native 调用方](examples/native/main.mbt)
 
-AI 助理记性差、记错了还理直气壮，根源常是只存结论、不存依据：用户纠正过的话被新结论覆盖，旧说法从哪来、被谁取代，无从查起。本项目把三件事分开存：
+如果助理只记「早上喝美式」，就很难回答「中间改过几次？哪天又改回来的？」。这个 MoonBit 库和本地 CLI 把原话、结论及其变更分开保存，不调用模型，也不自动从对话中提取结论。
 
 - **原话（Source）**：谁在什么时候说了什么，带敏感等级；每一次发言独立留痕（见下「重复原话」）
 - **认识（Claim）**：从原话得出的当前结论，带维度分类（偏好/边界/关系/决定等）
 - **取代关系（supersedes）**：新认识取代旧认识时，旧版标记为 `superseded` 保留，不删除
+- **证据关系（EvidenceBook）**：可为任意版本补充支持、反驳、纠正或上下文；补证本身不改变版本状态。
 
 搜索认识时只返回当前版本，被纠正的旧说法不会再被当成事实捡回来；导出 Markdown 时每条认识都附原话出处。
 
@@ -28,12 +29,19 @@ AI 助理记性差、记错了还理直气壮，根源常是只存结论、不�
 
 ## 快速开始
 
+从公开仓库开始（已有源码可跳过）：
+
+```bash
+git clone https://github.com/gana2846773869-a11y/moonbit-memory-ledger.git
+cd moonbit-memory-ledger
+```
+
 在仓库根目录运行。核心库只使用 MoonBit 标准库，支持 Wasm、Wasm GC、JS 和 Native。
 用近期稳定版 MoonBit（本地验证：moon 0.1.20261218）；文件 CLI 还需要 Node.js 24，无需 npm install。
 
 ```bash
-moon run cmd/main                      # 内存演示，不读写文件
-moon run cmd/main --target js -- --help # 文件 CLI 参数
+moon run cmd/main
+moon run cmd/main --target js -- --help
 ```
 
 ### 从首次录入到恢复备份
@@ -87,6 +95,8 @@ ledger history "$d/restored.json" 3
 
 ### 本地验收
 
+使用 Bash、Git、unzip 及本机 C 工具链。打包预检请从干净的 Git 检出运行。
+
 ```bash
 moon fmt --check
 moon check --target all --deny-warn
@@ -94,6 +104,7 @@ moon test --target all
 moon test --target all --release
 sh scripts/cli-test.sh
 sh scripts/check-demo.sh
+sh scripts/check-package.sh
 ```
 
 ## MoonBit 原生库调用
@@ -105,17 +116,21 @@ moon run examples/native --target native
 [独立调用方](examples/native/main.mbt) 使用公开库 API 恢复虚构船只的靠港记录及纠正证据。
 无需 Node.js；参见 [导入方式、预期输出与打包预检](docs/package.md)。
 
-## API（根包内）
+## API 示例（随 moon test 执行）
 
-```moonbit
-let ledger = Ledger::new()
-let s1 = ledger.add_source("小岚", "我早上一般喝美式", "2026-12-01", "internal")
-let old = ledger.add_claim("preference", "小岚早上喝美式", s1, 0)
-let s2 = ledger.add_source("小岚", "最近改喝拿铁了，美式太苦", "2026-12-10", "internal")
-let _new = ledger.add_claim("preference", "小岚最近改喝拿铁", s2, old)
-ledger.search_claims("拿铁")   // 只命中当前认识
-ledger.stats()                 // (原话数, 当前认识数, 已取代数)
-ledger.export_markdown()       // 当前认识 + 原话出处 + 已取代旧认识
+```mbt check
+///|
+test "README: 纠正后保留旧版本证据" {
+  let book = @moonbit-memory-ledger.Ledger::new()
+  let a = book.add_source("小岚", "早上喝美式", "周一", "public")
+  let old = book.add_claim("饮品", "美式", a, 0)
+  let b = book.add_source("小岚", "改喝拿铁了", "周三", "public")
+  let now = book.add_claim("饮品", "拿铁", b, old)
+  assert_true(book.link_evidence(old, b, "corrects"))
+  assert_eq(book.search_claims("美式").length(), 0)
+  assert_eq(book.claim_history(now).length(), 2)
+  assert_eq(book.evidence.for_claim(old)[0].source_id, b)
+}
 ```
 
 ## 设计原则
@@ -135,7 +150,7 @@ ledger.export_markdown()       // 当前认识 + 原话出处 + 已取代旧认�
 - 导出：Markdown（给人看）与 JSON（持久化/跨语言）
 - 导入：`Ledger::from_json` 把 JSON 读回来，id 与取代关系原样恢复，坏格式返回 None 不静默丢数据
 
-设计说明见 `docs/design.md`，使用示例见 `examples/demo.md`。
+参见[设计说明](docs/design.md)与[使用示例](examples/demo.md)。
 
 ## 许可证
 

@@ -29,9 +29,9 @@ import {
 1. 核对 moon.mod 的模块名、归属、版本、许可证、readme 和仓库地址。
    当前为 0.1.0 候选，不表示注册表版本可用。确认账号有对应命名空间权限后再选定正式版本。
 2. 按 [贡献指南](../CONTRIBUTING.md) 完成本地与跨平台检查，确认未提交差异为空。
-3. 执行 `sh scripts/check-package.sh`（需 Git、unzip 和 POSIX shell）。
-   它在临时目录运行 moon package --list，检查归档路径均由 Git 跟踪、必需文件存在，
-   在解压后的源码上做四后端严格检查、Native 测试及示例运行。末行应为 Package OK。
+3. 执行 `sh scripts/check-package.sh`（需 Git、unzip、Bash 和 Node.js 24）。
+   它在临时目录运行 moon package --list，核对两份 README、归档文件与工作树内容，拒绝未跟踪或未暂存的打包文件，
+   在解压后的源码上做四后端严格检查、Native 测试，并比对示例和三分钟演示输出。末行应为 Package OK。
 4. 如需保留候选包，执行 `moon package --list`，审阅打印出的文件清单及
    `_build/publish/` 下的 ZIP。只保留可公开的源码、接口、许可、文档和虚构测试。
 5. 确认兼容性说明与变更记录；本地打包不验证注册表权限、版本占用或远端可安装性。
