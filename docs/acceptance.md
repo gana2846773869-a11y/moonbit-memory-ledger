@@ -7,6 +7,8 @@
 [公开代码与开发记录](https://github.com/gana2846773869-a11y/moonbit-memory-ledger/commits/main/)
 · [三分钟复现](judge-demo.md) · [变更记录](../CHANGELOG.md) · [赛方公开要求](https://moonbitlang.github.io/Hackathon2026/)
 
+[申报摘要](submission.md) · [三分钟讲稿](defense.md) · [评委问答](judge-qa.md)
+
 ## 怎样核验
 
 从 Git 仓库根目录操作。环境和完整测试矩阵见 [README](../README.md)。

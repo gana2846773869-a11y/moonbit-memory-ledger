@@ -36,3 +36,22 @@ import {
    `_build/publish/` 下的 ZIP。只保留可公开的源码、接口、许可、文档和虚构测试。
 5. 确认兼容性说明与变更记录；本地打包不验证注册表权限、版本占用或远端可安装性。
    登录、上传、打标签和正式发布均为独立操作，不在预检脚本中。
+
+## 注册表侧预检（与本地打包分开）
+
+以 [MoonBit 官方包管理说明](https://docs.moonbitlang.com/en/latest/toolchain/moon/package-manage-tour.html) 和所用工具链的帮助为准。
+在仓库根目录逐项检查，以下查询不需要把令牌写进项目：
+
+```bash
+moon whoami
+moon view gana2846773869-a11y/moonbit-memory-ledger --versions
+moon view gana2846773869-a11y/moonbit-memory-ledger@0.1.0
+moon publish --help
+```
+
+- 本地未登录时，不能确认对模块名前缀的发布权限。GitHub 仓库所有权与 Mooncakes 的授权应分开核实。
+- 返回 404 只说明公开查询没有找到对应条目，不证明名称可注册、当前账号可发布或版本已保留。
+  若目标版本已经存在，先核对其来源和变更内容，再决定下一个语义化版本。
+- 在明确授权使用注册表账号、审核待提交文件，且本机帮助明确保证 dry-run 不创建版本后，
+  才执行 `moon publish --dry-run --frozen` 做注册表验证。若提示需登录，停在这里。不要去掉 dry-run。
+- 本地预检通过与注册表校验通过是两个结果。前者足以说明源码可独立构建，不应据此提供已发布的安装指令。
