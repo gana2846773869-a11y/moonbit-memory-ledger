@@ -15,6 +15,12 @@ reject() {
   test -s "$dir/err"
 }
 
+# 漏写 JS 后端时不能悄悄执行内存演示并返回成功。
+if moon run cmd/main -- search "$db" 美式 >"$dir/out" 2>"$dir/err"; then
+  exit 1
+fi
+grep -Fq -- '--target js' "$dir/err"
+test ! -e "$db"
 cli add "$db" 小岚 2026-12-01 我早上一般喝美式 饮品 早上喝美式
 cli add "$db" 小岚 2026-12-10 最近改喝拿铁了 饮品 早上喝拿铁 1
 cli add "$db" 小岚 2026-12-20 我早上一般喝美式 饮品 早上喝美式 2

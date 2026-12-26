@@ -53,5 +53,11 @@ fn main {
 ///|
 #cfg(not(target="js"))
 fn main {
+  if @env.args().length() > 1 {
+    eprintln(
+      "文件命令请使用 moon run cmd/main --target js -- <命令>，未执行任何读写",
+    )
+    @env.exit(2)
+  }
   demo()
 }
