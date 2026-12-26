@@ -1,5 +1,6 @@
 ///|
 /// 证据关系：一条原话对一条认识是支持、反驳、纠正还是仅作上下文。
+#derive(ToJson, FromJson)
 pub struct EvidenceLink {
   claim_id : Int32
   source_id : Int32
@@ -7,7 +8,7 @@ pub struct EvidenceLink {
 }
 
 ///|
-/// 证据关系簿，独立于账本维护多对多关系。
+/// 证据关系簿，可单独使用；随 Ledger 持久化时请使用 ledger.link_evidence。
 pub struct EvidenceBook {
   links : Array[EvidenceLink]
 }
@@ -25,10 +26,7 @@ pub fn EvidenceBook::link(
   source_id : Int32,
   relation : String,
 ) -> Bool {
-  if relation != "supports" &&
-    relation != "contradicts" &&
-    relation != "corrects" &&
-    relation != "context" {
+  if !valid_relation(relation) {
     return false
   }
   for l in self.links {
@@ -69,4 +67,25 @@ pub fn EvidenceBook::has_contradiction(
     }
   }
   false
+}
+
+///|
+fn valid_relation(relation : String) -> Bool {
+  match relation {
+    "supports" | "contradicts" | "corrects" | "context" => true
+    _ => false
+  }
+}
+
+///|
+/// 关联已有认识与原话。允许为历史版本补证，不改变认识的当前状态。
+pub fn Ledger::link_evidence(
+  self : Ledger,
+  claim_id : Int32,
+  source_id : Int32,
+  relation : String,
+) -> Bool {
+  self.claims.any(c => c.id == claim_id) &&
+  self.sources.any(s => s.id == source_id) &&
+  self.evidence.link(claim_id, source_id, relation)
 }

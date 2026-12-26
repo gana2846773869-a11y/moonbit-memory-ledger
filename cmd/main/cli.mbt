@@ -3,6 +3,7 @@ let usage : String =
   #|moon run cmd/main --target js -- COMMAND ...
   #|  add FILE SPEAKER TIME QUOTE DIMENSION STATEMENT [OLD_ID]
   #|  search FILE KEYWORD
+  #|  link FILE CLAIM_ID SOURCE_ID supports|contradicts|corrects|context
   #|  history FILE ID
   #|  export FILE json|md OUTPUT
   #|  import FILE INPUT
@@ -47,6 +48,31 @@ fn show(book : @ledger.Ledger, claim : @ledger.Claim) -> Unit {
   if book.claim_source(claim.id) is Some(s) {
     println("  source #\{s.id} · \{s.recorded_at} · \{s.speaker}：\{s.text}")
   }
+  for link in book.evidence.for_claim(claim.id) {
+    println("  \{link.relation} ← source #\{link.source_id}")
+  }
+}
+
+///|
+fn link(
+  path : String,
+  claim : String,
+  source : String,
+  relation : String,
+) -> Unit {
+  let book = load(path)
+  guard book.claims.iter().find_first(c => c.id.to_string() == claim) is Some(c) &&
+    book.sources.iter().find_first(s => s.id.to_string() == source) is Some(s) else {
+    die("认识或原话不存在")
+  }
+  let before = book.evidence.links.length()
+  if !book.link_evidence(c.id, s.id, relation) {
+    die("未知证据关系")
+  }
+  if book.evidence.links.length() != before {
+    save(path, book.export_json(), update=true)
+  }
+  show(book, c)
 }
 
 ///|
@@ -100,6 +126,8 @@ fn run(args : Array[String]) -> Unit {
       add(path, speaker, time, quote, dim, statement, "0")
     ["add", path, speaker, time, quote, dim, statement, old] =>
       add(path, speaker, time, quote, dim, statement, old)
+    ["link", path, claim, source, relation] =>
+      link(path, claim, source, relation)
     ["search", path, keyword] => {
       let book = load(path)
       let hits = book.search_claims(keyword)

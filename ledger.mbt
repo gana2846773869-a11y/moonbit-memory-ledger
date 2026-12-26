@@ -28,11 +28,18 @@ pub struct Ledger {
   mut next_claim_id : Int32
   sources : Array[Source]
   claims : Array[Claim]
+  evidence : EvidenceBook
 }
 
 ///|
 pub fn Ledger::new() -> Ledger {
-  { next_source_id: 1, next_claim_id: 1, sources: [], claims: [], }
+  {
+    next_source_id: 1,
+    next_claim_id: 1,
+    sources: [],
+    claims: [],
+    evidence: EvidenceBook::new(),
+  }
 }
 
 ///|
@@ -157,6 +164,14 @@ pub fn Ledger::export_markdown(self : Ledger) -> String {
   for c in self.claims {
     if c.status == "superseded" {
       buf.write_string("- [" + c.dimension + "] " + c.statement + "\n")
+    }
+  }
+  if !self.evidence.links.is_empty() {
+    buf.write_string("\n## 证据关系\n\n")
+    for link in self.evidence.links {
+      buf.write_string(
+        "- 认识 #\{link.claim_id} ← \{link.relation} ← 原话 #\{link.source_id}\n",
+      )
     }
   }
   buf.to_string()

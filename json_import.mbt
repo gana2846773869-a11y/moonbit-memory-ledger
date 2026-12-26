@@ -4,7 +4,17 @@ fn decode_snapshot(text : String) -> Snapshot? {
   let value = @json.parse(text, reject_duplicate_keys=true) catch {
     _ => return None
   }
-  guard value is Object(fields) && fields.length() == 2 else { return None }
+  guard value is Object(fields) else { return None }
+  // 旧版双数组快照没有证据簿；显式 null 或未知字段不能按旧版处理。
+  if fields.get("evidence") is None {
+    fields["evidence"] = Json::array([])
+  }
+  guard fields.length() == 3 && fields.get("evidence") is Some(Array(links)) else {
+    return None
+  }
+  for row in links {
+    guard row is Object(link) && link.length() == 3 else { return None }
+  }
   guard fields.get("sources") is Some(Array(sources)) &&
     fields.get("claims") is Some(Array(claims)) else {
     return None
@@ -22,7 +32,7 @@ fn decode_snapshot(text : String) -> Snapshot? {
 /// 先验证完整快照，再恢复计数器。允许稀疏编号和乱序数组。
 pub fn Ledger::from_json(text : String) -> Ledger? {
   guard decode_snapshot(text) is Some(snapshot) else { return None }
-  let { sources, claims, } = snapshot
+  let { sources, claims, evidence: links, } = snapshot
   let source_ids : Set[Int32] = Set([])
   let events : Set[(String, String, String)] = Set([])
   let mut next_source_id = 1
@@ -71,5 +81,16 @@ pub fn Ledger::from_json(text : String) -> Ledger? {
       return None
     }
   }
-  Some({ sources, claims, next_source_id, next_claim_id, })
+  let seen : Set[(Int32, Int32, String)] = Set([])
+  for link in links {
+    let key = (link.claim_id, link.source_id, link.relation)
+    if !ids.contains(link.claim_id) ||
+      !source_ids.contains(link.source_id) ||
+      !valid_relation(link.relation) ||
+      seen.contains(key) {
+      return None
+    }
+    seen.insert(key)
+  }
+  Some({ sources, claims, next_source_id, next_claim_id, evidence: { links, }, })
 }

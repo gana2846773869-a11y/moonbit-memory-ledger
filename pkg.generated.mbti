@@ -33,6 +33,7 @@ pub fn EvidenceBook::has_contradiction(Self, Int32) -> Bool
 pub fn EvidenceBook::link(Self, Int32, Int32, String) -> Bool
 pub fn EvidenceBook::new() -> Self
 
+#derive(@json.FromJson, @json.ToJson)
 pub struct EvidenceLink {
   claim_id : Int32
   source_id : Int32
@@ -44,6 +45,7 @@ pub struct Ledger {
   mut next_claim_id : Int32
   sources : Array[Source]
   claims : Array[Claim]
+  evidence : EvidenceBook
 }
 pub fn Ledger::active_by_dimension(Self, String) -> Array[Claim]
 pub fn Ledger::add_claim(Self, String, String, Int32, Int32) -> Int32
@@ -54,6 +56,7 @@ pub fn Ledger::claims_without_source(Self) -> Array[Claim]
 pub fn Ledger::export_json(Self) -> String
 pub fn Ledger::export_markdown(Self) -> String
 pub fn Ledger::from_json(String) -> Self?
+pub fn Ledger::link_evidence(Self, Int32, Int32, String) -> Bool
 pub fn Ledger::new() -> Self
 pub fn Ledger::search_claims(Self, String) -> Array[Claim]
 pub fn Ledger::search_sources(Self, String) -> Array[Source]
