@@ -26,3 +26,15 @@
 - JSON：给程序用的持久化与跨语言交换格式。`Ledger::from_json` 可原样读回：
   id、取代关系、敏感等级都保留，恢复后接着录入不撞号；格式不合规返回 None，
   不猜不补，避免静默丢数据。存成文件后关掉重启，读回来账本还在。
+
+## 证据簿如何随账本持久化
+
+建议调用 `ledger.link_evidence(claim_id, source_id, relation)`，写入前检查两个端点。
+可从 `ledger.evidence` 查询。单独创建的 EvidenceBook 不会自动附加到账本；
+直接调用其 link 不检查外部编号，持久化场景请用前述账本接口。
+
+JSON 顶层 evidence 是三元组对象数组，例如
+`[{"claim_id":2,"source_id":3,"relation":"corrects"}]`，表示原话 3 纠正认识 2。
+同一对端点可有多种关系。API 重放相同三元组幂等；快照内部重复、未知关系、悬空编号、
+显式 null 均视为坏格式，整份拒绝。反驳仅用于复核，不会自动取代当前认识。
+取代链仍由 claims 中的 supersedes 表达。旧版读取器不认识新字段，请保留旧备份。

@@ -2,6 +2,8 @@
 
 原话证据账本：为 AI 助理的长期记忆保存**可追溯的原话**、**认识版本**与**纠正关系**。
 
+**[三分钟评委演示：从纠正偏好到恢复证据](docs/judge-demo.md)** · 可复制命令，附完整预期输出。
+
 AI 助理记性差、记错了还理直气壮，根源常是只存结论、不存依据：用户纠正过的话被新结论覆盖，旧说法从哪来、被谁取代，无从查起。本项目把三件事分开存：
 
 - **原话（Source）**：谁在什么时候说了什么，带敏感等级；每一次发言独立留痕（见下「重复原话」）
@@ -63,6 +65,7 @@ ledger history "$d/restored.json" 3
 | --- | --- |
 | `add 文件 发言者 时间 原话 维度 认识 [旧认识ID]` | 文件不存在时创建。末尾数字是要纠正的当前认识编号，不是原话编号；省略则新增。完整重放同一录入不增号。 |
 | `search 文件 关键词` | 只在当前认识中匹配子串，带原话出处。 |
+| `link 文件 认识ID 原话ID 关系` | 为当前或历史版本补证；支持 supports、contradicts、corrects、context。重复关联不会新增。 |
 | `history 文件 认识ID` | 从指定版本向前追溯，包含该版本。 |
 | `export 文件 json 输出路径` | 写入可恢复的 UTF-8 快照；把 json 改成 md 得到阅读报告。两者都不覆盖已有文件。 |
 | `import 目标文件 快照路径` | 整份恢复，不做合并。按解析后重新导出的内容比较，数组顺序有意义。拒绝覆盖不同账本。 |
@@ -73,7 +76,7 @@ ledger history "$d/restored.json" 3
 
 ### 快照与安全边界
 
-- JSON 仅含 sources、claims；独立的 EvidenceBook 不在快照内。Markdown 不能导入。
+- JSON 保存 sources、claims 和 evidence。旧版缺少 evidence 时按空关系簿读取；首次导出自动补上。Markdown 不能导入。
 - 通过 moonbitlang/core/json 和派生的 ToJson、FromJson 处理转义和类型。
   缺字段、未知或重复键、重复事件、悬空引用、分叉、循环和状态矛盾均拒绝。
   旧版中含无出处认识的快照须先修复，不能直接恢复。
@@ -90,6 +93,7 @@ moon check --target all --deny-warn
 moon test --target all
 moon test --target all --release
 sh scripts/cli-test.sh
+sh scripts/check-demo.sh
 ```
 
 ## API
