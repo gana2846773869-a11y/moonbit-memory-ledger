@@ -1,6 +1,6 @@
 ///|
 /// 演示：虚构人物小岚的原话账本（全部为示例数据）。
-fn main {
+fn demo() -> Unit {
   let ledger = @ledger.Ledger::new()
   let s1 = ledger.add_source(
     "小岚", "我早上一般喝美式", "2026-12-01", "internal",
@@ -37,4 +37,21 @@ fn main {
     }
     None => println("JSON 读回失败")
   }
+}
+
+///|
+#cfg(target="js")
+fn main {
+  let args = @env.args()
+  if args.length() <= 2 {
+    demo()
+  } else {
+    run(args[2:].to_owned())
+  }
+}
+
+///|
+#cfg(not(target="js"))
+fn main {
+  demo()
 }

@@ -3,3 +3,12 @@ import {
 }
 
 pkgtype(kind: "executable")
+
+#cfg(target="js")
+import {
+  "moonbitlang/core/env",
+}
+
+options(
+  targets: { "cli.mbt": [ "js" ], "files.mbt": [ "js" ] },
+)
