@@ -146,3 +146,39 @@ test "拒绝缺字段、重复键、未知字段、溢出、重复事件与无�
     )
   }
 }
+
+///|
+test "跨窗口恢复：分级、维度和原话引用不丢，纠正后仍能查到旧证据" {
+  let first = @moonbit-memory-ledger.Ledger::new()
+  let s1 = first.add_source("小岚", "我早上喝美式", "周一", "private")
+  let old = first.add_claim("饮品", "早上喝美式", s1, 0)
+  guard @moonbit-memory-ledger.Ledger::from_json(first.export_json())
+    is Some(next) else {
+    fail("新窗口未能恢复")
+  }
+  assert_eq(
+    next.add_source("小岚", "我早上喝美式", "周一", "private"),
+    s1,
+  )
+  let s2 = next.add_source("小岚", "改喝拿铁了", "周二", "internal")
+  let now = next.add_claim("饮品", "早上喝拿铁", s2, old)
+  guard @moonbit-memory-ledger.Ledger::from_json(next.export_json())
+    is Some(book) else {
+    fail("纠正后未能恢复")
+  }
+  let active = book.active_by_dimension("饮品")
+  assert_eq(active.length(), 1)
+  assert_eq(active[0].id, now)
+  assert_eq(active[0].supersedes, old)
+  assert_eq(book.search_claims("美式").length(), 0)
+  assert_eq(book.search_sources("美式").length(), 1)
+  let chain = book.claim_history(now)
+  assert_eq(chain.length(), 2)
+  assert_eq(chain[1].status, "superseded")
+  guard book.claim_source(old) is Some(source) else {
+    fail("旧版缺失出处")
+  }
+  assert_eq(source.sensitivity, "private")
+  assert_eq(source.text, "我早上喝美式")
+  assert_eq(source.recorded_at, "周一")
+}

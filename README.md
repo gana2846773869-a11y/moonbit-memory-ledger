@@ -2,7 +2,7 @@
 
 原话证据账本：为 AI 助理的长期记忆保存**可追溯的原话**、**认识版本**与**纠正关系**。
 
-**[三分钟评委演示](docs/judge-demo.md)** · [验收说明与实现索引](docs/acceptance.md) · [Native 调用方](examples/native/main.mbt)
+**[三分钟评委演示](docs/judge-demo.md)** · [换窗口接续](docs/session-handoff.md) · [验收说明与实现索引](docs/acceptance.md) · [Native 调用方](examples/native/main.mbt)
 
 如果助理只记「早上喝美式」，就很难回答「中间改过几次？哪天又改回来的？」。这个 MoonBit 库和本地 CLI 把原话、结论及其变更分开保存，不调用模型，也不自动从对话中提取结论。
 

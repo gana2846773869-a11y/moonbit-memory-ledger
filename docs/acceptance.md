@@ -20,6 +20,16 @@
 | 开源合规 | [MIT](../LICENSE)、[贡献说明](../CONTRIBUTING.md)、[模块清单](../moon.mod) | 仓库和模块许可一致；可审阅源码、依赖与演示数据 |
 | MoonBit 生态 | `moon run examples/native --target native`、`sh scripts/check-package.sh` | 独立调用方恢复两版靠港记录；解包复验输出 Package OK |
 
+## 报名功能如何核验
+
+| 原始目标 | 判定方法 |
+| --- | --- |
+| 原话分级与去重 | [四档等级校验](../validate.mbt)；发言者、文本和时间三项一致才重用原话编号。CLI 新录入默认 internal，不处理 restricted 快照。 |
+| 认识按维度记录、旧版可追溯 | [跨窗口测试](../json_import_test.mbt)验证维度、等级、原话引用及 supersedes 经快照恢复后仍在。 |
+| 搜索只给当前认识 | CLI search 和库 search_claims 只匹配当前认识；专门查历史用 history，查原始证据可用库 search_sources。 |
+| Markdown 附出处 | [报告测试](../ledger_more_test.mbt)核对历史版本和补充证据；[演示](judge-demo.md)可见原话、日期与编号。 |
+| 指令操作、文件接续和 JSON 恢复 | [双窗口复现](session-handoff.md)重开同一文件；[CLI 测试](../scripts/cli-test.sh)验证导出、跨文件恢复、重复导入和坏文件保护。 |
+
 ## 三个设计决定
 
 1. **为什么第三次美式不能复用第一次？** [事件识别](../ledger.mbt)用发言者、原话和时间三项判断重放。时间不同即独立记录；同一时间粒度内的相同发言无法区分，调用方应提供足够精确的时间。
