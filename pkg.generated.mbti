@@ -1,6 +1,10 @@
 // Generated file, DON'T EDIT IT
 package "gana2846773869-a11y/moonbit-memory-ledger"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn is_valid_sensitivity(String) -> Bool
 
@@ -11,6 +15,7 @@ pub fn validate_source(String, String, String) -> Bool
 // Errors
 
 // Types and methods
+#derive(@json.FromJson, @json.ToJson)
 pub struct Claim {
   id : Int32
   dimension : String
@@ -56,6 +61,7 @@ pub fn Ledger::sources_between(Self, String, String) -> Array[Source]
 pub fn Ledger::sources_by_speaker(Self, String) -> Array[Source]
 pub fn Ledger::stats(Self) -> (Int32, Int32, Int32)
 
+#derive(@json.FromJson, @json.ToJson)
 pub struct Source {
   id : Int32
   speaker : String

@@ -50,3 +50,99 @@ test "JSON 导入拒绝坏格式，不静默丢数据" {
     None => assert_true(false)
   }
 }
+
+///|
+test "A→B→A 两次快照恢复后仍按每次发言追溯，重放不增号" {
+  let book = @moonbit-memory-ledger.Ledger::new()
+  let mut previous = 0
+  for i, drink in ["美式", "拿铁", "美式"] {
+    let source = book.add_source("小岚", drink, "第\{i}天", "internal")
+    previous = book.add_claim("饮品", drink, source, previous)
+  }
+  let saved = book.export_json()
+  guard @moonbit-memory-ledger.Ledger::from_json(saved) is Some(first) else {
+    fail("首次恢复失败")
+  }
+  guard @moonbit-memory-ledger.Ledger::from_json(first.export_json())
+    is Some(second) else {
+    fail("再次恢复失败")
+  }
+  assert_eq(second.add_source("小岚", "美式", "第2天", "internal"), 3)
+  assert_eq(second.export_json(), saved)
+  assert_eq(second.search_claims("美式").length(), 1)
+  assert_eq(second.search_claims("拿铁").length(), 0)
+  let history = second.claim_history(3)
+  assert_eq(history.length(), 3)
+  for i, version in history {
+    guard second.claim_source(version.id) is Some(source) else {
+      fail("缺原话")
+    }
+    assert_eq(source.id, 3 - i)
+    assert_eq(source.recorded_at, "第\{2 - i}天")
+  }
+  assert_eq(second.add_source("小岚", "可可", "第3天", "public"), 4)
+  assert_eq(second.add_claim("饮品", "可可", 4, 3), 4)
+}
+
+///|
+test "控制字符和 Unicode 原样往返" {
+  let book = @moonbit-memory-ledger.Ledger::new()
+  let text = "☕️\t🍵\r\n\u0001"
+  ignore(book.add_source("小岚", text, "今天", "public"))
+  let saved = book.export_json()
+  assert_false(saved.contains("\t"))
+  guard @moonbit-memory-ledger.Ledger::from_json(saved) is Some(restored) else {
+    fail("转义失败")
+  }
+  assert_eq(restored.sources[0].text, text)
+}
+
+///|
+test "拒绝缺字段、重复键、未知字段、溢出、重复事件与无效取代关系" {
+  let row =
+    #|{"id":1,"speaker":"小岚","text":"茶","recorded_at":"今天","sensitivity":"public"}
+  let claim =
+    #|{"id":1,"dimension":"饮品","statement":"茶","status":"active","source_id":1,"supersedes":0}
+  for
+    bad in [
+      "{}",
+      (
+        #|{"sources":[]}
+      ),
+      (
+        #|{"sources":[],"claims":[],"sources":[]}
+      ),
+      (
+        #|{"sources":[],"claims":[],"extra":0}
+      ),
+      (
+        #|{"sources":[{}],"claims":[]}
+      ),
+      (
+        #|{"sources":[],"claims":[],}
+      ),
+      "{\"sources\":[\{row},\{row}],\"claims\":[]}",
+      "{\"sources\":[],\"claims\":[\{claim}]}",
+    ] {
+    assert_true(@moonbit-memory-ledger.Ledger::from_json(bad) is None)
+  }
+  let valid = "{\"sources\":[\{row}],\"claims\":[\{claim}]}"
+  assert_true(@moonbit-memory-ledger.Ledger::from_json(valid) is Some(_))
+  for
+    (old, replacement) in [
+      ("public", "unknown"),
+      ("active", "superseded"),
+      ("active", "deleted"),
+      ("\":1,", "\":2147483648,"),
+      ("\":1,", "\":0,"),
+      ("supersedes\":0", "supersedes\":1"),
+      ("source_id\":1", "source_id\":2"),
+    ] {
+    assert_true(
+      @moonbit-memory-ledger.Ledger::from_json(
+        valid.replace(old~, new=replacement),
+      )
+      is None,
+    )
+  }
+}

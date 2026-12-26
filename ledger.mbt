@@ -1,5 +1,6 @@
 ///|
 /// 一条原话记录：谁在什么时候说了什么。
+#derive(ToJson, FromJson)
 pub struct Source {
   id : Int32
   speaker : String
@@ -10,6 +11,7 @@ pub struct Source {
 
 ///|
 /// 一条当前认识，可被新认识取代（旧版保留，不删除）。
+#derive(ToJson, FromJson)
 pub struct Claim {
   id : Int32
   dimension : String
