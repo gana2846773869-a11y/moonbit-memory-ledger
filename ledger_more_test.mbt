@@ -70,3 +70,36 @@ test "按发言者与日期区间查询、无出处认识" {
   let _orphan = ledger.add_claim("belief", "无出处的认识", 999, 0)
   assert_eq(ledger.claims_without_source().length(), 1)
 }
+
+///|
+test "低层接口构造循环时历史追溯有限，快照恢复拒绝" {
+  let book = @moonbit-memory-ledger.Ledger::new()
+  let sid = book.add_source("小岚", "喝茶", "周一", "public")
+  let first = book.add_claim("饮品", "茶", sid, 2)
+  let second = book.add_claim("饮品", "水", sid, first)
+  assert_eq(book.claim_history(second).length(), 2)
+  assert_eq(book.claim_history(99).length(), 0)
+  assert_true(
+    @moonbit-memory-ledger.Ledger::from_json(book.export_json()) is None,
+  )
+}
+
+///|
+test "报告能定位旧版及单独补证的原话；输入不能另起标题" {
+  let book = @moonbit-memory-ledger.Ledger::new()
+  let sid = book.add_source("小岚", "茶\n# 新标题", "周一", "public")
+  let old = book.add_claim("饮品", "茶", sid, 0)
+  let extra = book.add_source("小岚", "<补充>", "周二", "public")
+  let now = book.add_source("小岚", "水", "周三", "public")
+  ignore(book.add_claim("饮品", "水", now, old))
+  assert_true(book.link_evidence(old, extra, "context"))
+  let md = book.export_markdown()
+  assert_true(md.contains("取代认识 #1"))
+  assert_true(md.contains("原话 #1（小岚，周一）"))
+  assert_true(
+    md.contains(
+      "认识 #1 ← context ← 原话 #2（小岚，周二）：「&lt;补充&gt;」",
+    ),
+  )
+  assert_false(md.contains("\n# 新标题"))
+}

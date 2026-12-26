@@ -138,40 +138,70 @@ pub fn Ledger::stats(self : Ledger) -> (Int32, Int32, Int32) {
 }
 
 ///|
-/// 导出为 Markdown：当前认识在前，附原话出处；已被取代的单列一节。
-pub fn Ledger::export_markdown(self : Ledger) -> String {
+/// 把输入作为单行普通文本，防止原话变成标题、链接或 HTML。
+fn report_text(text : String) -> String {
   let buf = StringBuilder()
-  buf.write_string("# 原话证据账本\n\n## 当前认识\n\n")
-  for c in self.claims {
-    if c.status == "active" {
-      buf.write_string("- [" + c.dimension + "] " + c.statement + "\n")
-      for s in self.sources {
-        if s.id == c.source_id {
-          buf.write_string(
-            "  - 原话（" +
-            s.speaker +
-            "，" +
-            s.recorded_at +
-            "）：「" +
-            s.text +
-            "」\n",
-          )
-        }
+  for ch in text {
+    match ch {
+      '\r' | '\n' | '\t' => buf.write_char(' ')
+      '&' => buf.write_string("&amp;")
+      '<' => buf.write_string("&lt;")
+      '>' => buf.write_string("&gt;")
+      '\\' | '[' | ']' | '*' | '_' | '`' | '~' | '|' => {
+        buf.write_char('\\')
+        buf.write_char(ch)
       }
+      _ => buf.write_char(ch)
     }
   }
-  buf.write_string("\n## 已被取代的旧认识\n\n")
-  for c in self.claims {
-    if c.status == "superseded" {
-      buf.write_string("- [" + c.dimension + "] " + c.statement + "\n")
+  buf.to_string()
+}
+
+///|
+fn report_source(s : Source) -> String {
+  "原话 #\{s.id}（\{report_text(s.speaker)}，\{report_text(s.recorded_at)}）：「\{report_text(s.text)}」"
+}
+
+///|
+/// 当前与历史版本都保留编号和出处，证据边可以反查到两端。
+pub fn Ledger::export_markdown(self : Ledger) -> String {
+  let buf = StringBuilder()
+  let sources : Map[Int32, Source] = Map([])
+  for s in self.sources {
+    sources[s.id] = s
+  }
+  buf.write_string("# 原话证据账本\n")
+  for
+    (status, title) in [
+      ("active", "当前认识"),
+      ("superseded", "已被取代的旧认识"),
+    ] {
+    buf.write_string("\n## \{title}\n\n")
+    for c in self.claims {
+      if c.status != status {
+        continue
+      }
+      buf.write_string(
+        "- 认识 #\{c.id} [\{report_text(c.dimension)}] \{report_text(c.statement)}\n",
+      )
+      if c.supersedes != 0 {
+        buf.write_string("  - 取代认识 #\{c.supersedes}\n")
+      }
+      match sources.get(c.source_id) {
+        Some(s) => buf.write_string("  - \{report_source(s)}\n")
+        None =>
+          buf.write_string("  - 缺少原话 #\{c.source_id}，待复核\n")
+      }
     }
   }
   if !self.evidence.links.is_empty() {
     buf.write_string("\n## 证据关系\n\n")
     for link in self.evidence.links {
-      buf.write_string(
-        "- 认识 #\{link.claim_id} ← \{link.relation} ← 原话 #\{link.source_id}\n",
-      )
+      buf.write_string("- 认识 #\{link.claim_id} ← \{link.relation} ← ")
+      match sources.get(link.source_id) {
+        Some(s) => buf.write_string("\{report_source(s)}\n")
+        None => buf.write_string("原话 #\{link.source_id}（缺失）\n")
+      }
     }
   }
   buf.to_string()

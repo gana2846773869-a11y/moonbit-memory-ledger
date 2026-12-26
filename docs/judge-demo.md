@@ -68,7 +68,7 @@ grep -F 'corrects' "$d/report.md"
 ```text
 已拒绝；恢复后的文件与原账本逐字节相同
 已导出
-- 认识 #2 ← corrects ← 原话 #3
+- 认识 #2 ← corrects ← 原话 #3（小岚，2026-12-20）：「我早上一般喝美式」
 ```
 
 可以打开临时目录中的 report.md 阅读。另可运行 `sh scripts/cli-test.sh` 验证更多错误路径。

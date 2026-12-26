@@ -2,21 +2,17 @@
 /// 追溯一条认识的取代链：从当前版本一路回到最初版本（新到旧）。
 pub fn Ledger::claim_history(self : Ledger, claim_id : Int32) -> Array[Claim] {
   let chain : Array[Claim] = []
+  // 低层接口允许调用者自行组装数据。按编号索引，遇缺失或访问过的版本即停止。
+  let by_id : Map[Int32, Claim] = Map([])
+  for c in self.claims {
+    by_id[c.id] = c
+  }
   let mut current = claim_id
   while current != 0 {
-    let mut found : Claim? = None
-    for c in self.claims {
-      if c.id == current {
-        found = Some(c)
-      }
-    }
-    match found {
-      Some(c) => {
-        chain.push(c)
-        current = c.supersedes
-      }
-      None => current = 0
-    }
+    guard by_id.get(current) is Some(c) else { break }
+    by_id.remove(current)
+    chain.push(c)
+    current = c.supersedes
   }
   chain
 }
